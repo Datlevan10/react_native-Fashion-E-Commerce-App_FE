@@ -19,7 +19,6 @@ const imageReportSuccess = require("../../../assets/image/write_report.png");
 const ReportReviewModal = ({
   isVisible,
   onClose,
-  storeName,
   reviewId,
   reporterId,
   onReportSubmit,
@@ -78,9 +77,7 @@ const ReportReviewModal = ({
 
         <Text style={styles.title}>Report this review</Text>
         <Text style={styles.subtitle}>
-          Thank you for taking the time to help{" "}
-          {<Text style={styles.storeName}>{storeName}</Text>}. Your report is
-          anonymous.
+          Thank you for reporting this review. Your report is anonymous.
         </Text>
 
         <ScrollView>
@@ -109,7 +106,7 @@ const ReportReviewModal = ({
           visible={isReportReviewSubmittedSuccessModalVisible}
           onClose={() => setReportReviewSubmittedSuccessModalVisible(false)}
           imageReport={imageReportSuccess}
-          title="Thank you for taking the time to help H&M."
+          title="Thank you for helping keep reviews useful."
           content="Your report is anonymous."
         />
       </View>
@@ -148,9 +145,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginBottom: 20,
     textAlign: "center",
-  },
-  storeName: {
-    fontWeight: "bold",
   },
   radioButtonContainer: {
     flexDirection: "row",

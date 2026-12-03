@@ -147,10 +147,6 @@ const ProductReviewWidget = ({ reviews, onWriteReview }) => {
     };
 
     const handleTranslationToggle = async () => {
-        if (isTranslated) {
-        } else {
-            // const translatedText = await apiService.translateReview(item.review_product);
-        }
         setIsTranslated(!isTranslated);
     };
 
@@ -562,7 +558,6 @@ const styles = StyleSheet.create({
     likeButton: {
         flexDirection: "row",
         alignItems: "center",
-        padding: 0,
         borderWidth: 1,
         borderRadius: 5,
         borderColor: "#ccc",

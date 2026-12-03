@@ -75,9 +75,7 @@ export default function HomeContentScreen({ navigation }) {
 
     const loadFeatureProducts = async () => {
         try {
-            // Xu ly lai cho nay dang truyen truc tiep category5
-            const response = await apiService.getFeatureProducts("OZhqLzLo");
-            // console.log("API Response:", response);
+            const response = await apiService.getLimitedProducts(10);
             const productsArray = response.data.data;
 
             if (!Array.isArray(productsArray)) {
@@ -138,11 +136,11 @@ export default function HomeContentScreen({ navigation }) {
     };
 
     const handleSeeAllCategories = () => {
-        navigation.navigate("Explore");
+        navigation.navigate("HomeScreen", { screen: "Explore" });
     };
 
     const handleSeeAllProducts = () => {
-        navigation.navigate("Explore");
+        navigation.navigate("HomeScreen", { screen: "Explore" });
     };
 
     useEffect(() => {

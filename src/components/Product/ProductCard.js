@@ -10,7 +10,6 @@ import {
 import { Feather, FontAwesome } from "react-native-vector-icons";
 import AntDesign from "react-native-vector-icons/AntDesign";
 import Colors from "../../styles/Color";
-import { STORE_NAME_MAP } from "../../constants/storeName";
 
 const ProductCard = ({
     imageSource,
@@ -70,7 +69,7 @@ const ProductCard = ({
                 <View style={styles.row}>
                     {/* <Text style={styles.brandText}>{categoryName}</Text> */}
                     <Text style={styles.brandText}>
-                        {STORE_NAME_MAP[storeName]?.display || storeName}
+                        {storeName || ""}
                     </Text>
                     <View style={styles.averageReviewContainer}>
                         <AntDesign

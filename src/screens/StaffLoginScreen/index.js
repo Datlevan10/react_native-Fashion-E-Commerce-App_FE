@@ -21,6 +21,7 @@ import Checkbox from "expo-checkbox";
 import Colors from "../../styles/Color";
 import ShowAlertWithTitleContentAndOneActions from "../../components/Alert/ShowAlertWithTitleContentAndOneActions ";
 import apiService from "../../api/ApiService";
+import { storeLoginData } from "../../utils/AuthUtils";
 
 export default function StaffLoginScreen({ navigation }) {
     const [identifier, setIdentifier] = useState("");
@@ -87,26 +88,7 @@ export default function StaffLoginScreen({ navigation }) {
                         staff_id,
                         expires_in,
                     } = response.data.data;
-                    const expiryTime = Date.now() + expires_in * 1000;
-
-                    // Store staff tokens and data
-                    await SecureStore.setItemAsync(
-                        "staff_access_token",
-                        access_token
-                    );
-                    await SecureStore.setItemAsync(
-                        "staff_refresh_token",
-                        refresh_token
-                    );
-                    await SecureStore.setItemAsync(
-                        "staff_id",
-                        staff_id.toString()
-                    );
-                    await SecureStore.setItemAsync(
-                        "staff_token_expiry",
-                        expiryTime.toString()
-                    );
-                    await SecureStore.setItemAsync("user_type", "staff");
+                    await storeLoginData("staff", { access_token, refresh_token, staff_id, expires_in });
 
                     ShowAlertWithTitleContentAndOneActions(
                         "Login Successful",
@@ -200,18 +182,7 @@ export default function StaffLoginScreen({ navigation }) {
                                     Nhớ mật khẩu
                                 </Text>
                             </View>
-                            <TouchableOpacity
-                                onPress={() =>
-                                    navigation.navigate(
-                                        "ForgotPasswordScreen",
-                                        { userType: "staff" }
-                                    )
-                                }
-                            >
-                                <Text style={styles.forgotText}>
-                                    Quên mật khẩu?
-                                </Text>
-                            </TouchableOpacity>
+
                         </View>
 
                         <CustomHandleButton

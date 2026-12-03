@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { View, Text, StyleSheet, Dimensions } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
 import Colors from "../../styles/Color";
@@ -7,15 +7,16 @@ const { width } = Dimensions.get("window");
 
 // Simple chart component since we don't have complex charting libraries
 const SalesChart = ({ data = [] }) => {
-  const [chartData, setChartData] = useState([
-    { day: "Mon", sales: 1200 },
-    { day: "Tue", sales: 1900 },
-    { day: "Wed", sales: 800 },
-    { day: "Thu", sales: 1600 },
-    { day: "Fri", sales: 2100 },
-    { day: "Sat", sales: 2800 },
-    { day: "Sun", sales: 2400 },
-  ]);
+  const chartData = Array.isArray(data) ? data : [];
+
+  if (chartData.length === 0) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>Daily sales</Text>
+        <Text style={styles.emptyState}>Daily sales data is not available from the current report API.</Text>
+      </View>
+    );
+  }
 
   const maxValue = Math.max(...chartData.map(item => item.sales));
   const chartWidth = width - 80;
@@ -27,7 +28,7 @@ const SalesChart = ({ data = [] }) => {
         <Text style={styles.title}>Doanh số tuần này</Text>
         <FontAwesome5 name="chart-line" size={16} color={Colors.primary} />
       </View>
-      
+
       <View style={styles.chartContainer}>
         <View style={styles.chart}>
           {chartData.map((item, index) => {
@@ -35,7 +36,7 @@ const SalesChart = ({ data = [] }) => {
             return (
               <View key={index} style={styles.barContainer}>
                 <View style={styles.barColumn}>
-                  <Text style={styles.valueText}>VND{(item.sales / 1000).toFixed(1)}k</Text>
+                  <Text style={styles.valueText}>VND {Number(item.sales).toLocaleString("vi-VN")}</Text>
                   <View
                     style={[
                       styles.bar,
@@ -58,13 +59,13 @@ const SalesChart = ({ data = [] }) => {
         <View style={styles.summaryItem}>
           <Text style={styles.summaryLabel}>Tổng doanh số</Text>
           <Text style={styles.summaryValue}>
-            ${chartData.reduce((sum, item) => sum + item.sales, 0).toLocaleString()}
+            VND {chartData.reduce((sum, item) => sum + Number(item.sales || 0), 0).toLocaleString("vi-VN")}
           </Text>
         </View>
         <View style={styles.summaryItem}>
           <Text style={styles.summaryLabel}>Trung bình</Text>
           <Text style={styles.summaryValue}>
-            ${Math.round(chartData.reduce((sum, item) => sum + item.sales, 0) / chartData.length).toLocaleString()}
+            VND {Math.round(chartData.reduce((sum, item) => sum + Number(item.sales || 0), 0) / chartData.length).toLocaleString("vi-VN")}
           </Text>
         </View>
       </View>
@@ -98,6 +99,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Colors.textPrimary,
   },
+  emptyState: { color: Colors.textSecondary, paddingVertical: 16 },
   chartContainer: {
     alignItems: "center",
     marginBottom: 20,

@@ -1,44 +1,30 @@
-import React from "react";
-import {
-    View,
-    Text,
-    StyleSheet,
-    SafeAreaView,
-    TouchableOpacity,
-    Image,
-} from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { Feather, MaterialIcons, FontAwesome5 } from "@expo/vector-icons";
-import Colors from "../../styles/Color";
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Image } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Feather, MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
+import Colors from '../../styles/Color';
 
 export default function UserTypeSelectionScreen({ navigation }) {
+    const { t } = useTranslation();
     const userTypes = [
         {
-            id: "customer",
-            title: "Khách hàng",
-            subtitle: "Mua sản phẩm yêu thích của bạn",
-            icon: "shopping-bag",
-            iconType: "Feather",
-            colors: [Colors.primary, "#ff8a95"],
-            route: "LoginScreen",
+            id: 'customer',
+            title: t('accountTypes.customer'),
+            subtitle: t('accountTypes.customerSubtitle'),
+            icon: 'shopping-bag',
+            iconType: 'Feather',
+            colors: [Colors.primary, '#ff8a95'],
+            route: 'LoginScreen',
         },
-        // {
-        //     id: "staff",
-        //     title: "Nhân viên",
-        //     subtitle: "Quản lý hoạt động cửa hàng",
-        //     icon: "user-tie",
-        //     iconType: "FontAwesome5",
-        //     colors: [Colors.secondary, "#66bb6a"],
-        //     route: "StaffLoginScreen",
-        // },
         {
-            id: "admin",
-            title: "Quản trị viên",
-            subtitle: "Quản lý toàn bộ hệ thống",
-            icon: "shield",
-            iconType: "MaterialIcons",
-            colors: ["#1a73e8", "#4285f4"],
-            route: "AdminLoginScreen",
+            id: 'admin',
+            title: t('accountTypes.admin'),
+            subtitle: t('accountTypes.adminSubtitle'),
+            icon: 'shield',
+            iconType: 'MaterialIcons',
+            colors: ['#1a73e8', '#4285f4'],
+            route: 'AdminLoginScreen',
         },
     ];
 
@@ -50,11 +36,11 @@ export default function UserTypeSelectionScreen({ navigation }) {
         };
 
         switch (iconType) {
-            case "MaterialIcons":
+            case 'MaterialIcons':
                 return <MaterialIcons {...iconProps} />;
-            case "FontAwesome5":
+            case 'FontAwesome5':
                 return <FontAwesome5 {...iconProps} />;
-            case "Feather":
+            case 'Feather':
             default:
                 return <Feather {...iconProps} />;
         }
@@ -66,7 +52,7 @@ export default function UserTypeSelectionScreen({ navigation }) {
 
     return (
         <LinearGradient
-            colors={["#e3f2fd", "#ffffff"]}
+            colors={['#e3f2fd', '#ffffff']}
             style={styles.gradientBackground}
             start={{ x: 0, y: 0 }}
             end={{ x: 0, y: 1 }}
@@ -74,10 +60,8 @@ export default function UserTypeSelectionScreen({ navigation }) {
             <SafeAreaView style={styles.safeArea}>
                 <View style={styles.container}>
                     <View style={styles.header}>
-                        <Text style={styles.title}>Chào mừng</Text>
-                        <Text style={styles.subtitle}>
-                            Vui lòng chọn loại tài khoản của bạn để tiếp tục
-                        </Text>
+                        <Text style={styles.title}>{t('accountTypes.welcome')}</Text>
+                        <Text style={styles.subtitle}>{t('accountTypes.prompt')}</Text>
                     </View>
 
                     <View style={styles.cardsContainer}>
@@ -85,9 +69,7 @@ export default function UserTypeSelectionScreen({ navigation }) {
                             <TouchableOpacity
                                 key={userType.id}
                                 style={styles.cardWrapper}
-                                onPress={() =>
-                                    handleUserTypeSelect(userType.route)
-                                }
+                                onPress={() => handleUserTypeSelect(userType.route)}
                                 activeOpacity={0.8}
                             >
                                 <LinearGradient
@@ -97,18 +79,11 @@ export default function UserTypeSelectionScreen({ navigation }) {
                                     end={{ x: 1, y: 1 }}
                                 >
                                     <View style={styles.iconContainer}>
-                                        {renderIcon(
-                                            userType.icon,
-                                            userType.iconType
-                                        )}
+                                        {renderIcon(userType.icon, userType.iconType)}
                                     </View>
                                     <View style={styles.cardContent}>
-                                        <Text style={styles.cardTitle}>
-                                            {userType.title}
-                                        </Text>
-                                        <Text style={styles.cardSubtitle}>
-                                            {userType.subtitle}
-                                        </Text>
+                                        <Text style={styles.cardTitle}>{userType.title}</Text>
+                                        <Text style={styles.cardSubtitle}>{userType.subtitle}</Text>
                                     </View>
                                     <View style={styles.arrowContainer}>
                                         <Feather
@@ -123,10 +98,10 @@ export default function UserTypeSelectionScreen({ navigation }) {
                     </View>
 
                     <View style={styles.footer}>
-                        <Text style={styles.footerText}>
-                            Computer Store App
+                        <Text style={styles.footerText}>Fashion E-Commerce App</Text>
+                        <Text style={styles.versionText}>
+                            {t('accountTypes.version', { version: '1.0.0' })}
                         </Text>
-                        <Text style={styles.versionText}>Version 1.0.0</Text>
                     </View>
                 </View>
             </SafeAreaView>
@@ -146,24 +121,24 @@ const styles = StyleSheet.create({
         padding: 20,
     },
     header: {
-        alignItems: "center",
+        alignItems: 'center',
         marginTop: 60,
         marginBottom: 50,
     },
     title: {
         fontSize: 36,
-        fontWeight: "bold",
+        fontWeight: 'bold',
         color: Colors.textPrimary,
         marginBottom: 10,
     },
     subtitle: {
         fontSize: 16,
         color: Colors.textSecondary,
-        textAlign: "center",
+        textAlign: 'center',
     },
     cardsContainer: {
         flex: 1,
-        justifyContent: "center",
+        justifyContent: 'center',
     },
     cardWrapper: {
         marginBottom: 20,
@@ -171,8 +146,8 @@ const styles = StyleSheet.create({
     card: {
         borderRadius: 16,
         padding: 20,
-        flexDirection: "row",
-        alignItems: "center",
+        flexDirection: 'row',
+        alignItems: 'center',
         shadowColor: Colors.blackColor,
         shadowOffset: {
             width: 0,
@@ -186,9 +161,9 @@ const styles = StyleSheet.create({
         width: 80,
         height: 80,
         borderRadius: 40,
-        backgroundColor: "rgba(255, 255, 255, 0.2)",
-        justifyContent: "center",
-        alignItems: "center",
+        backgroundColor: 'rgba(255, 255, 255, 0.2)',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     cardContent: {
         flex: 1,
@@ -196,7 +171,7 @@ const styles = StyleSheet.create({
     },
     cardTitle: {
         fontSize: 22,
-        fontWeight: "bold",
+        fontWeight: 'bold',
         color: Colors.whiteColor,
         marginBottom: 4,
     },
@@ -209,7 +184,7 @@ const styles = StyleSheet.create({
         marginLeft: 10,
     },
     footer: {
-        alignItems: "center",
+        alignItems: 'center',
         marginTop: 40,
     },
     footerText: {

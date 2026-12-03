@@ -5,7 +5,7 @@ import Colors from "../../styles/Color";
 
 const defaultAvatar = require("../../../assets/image/men.jpg");
 
-const StaffCard = ({ staff, onPress, onEdit, onDelete }) => {
+const StaffCard = ({ staff, onDelete }) => {
   const getStatusColor = (status) => {
     switch (status?.toLowerCase()) {
       case "active":
@@ -35,11 +35,7 @@ const StaffCard = ({ staff, onPress, onEdit, onDelete }) => {
   };
 
   return (
-    <TouchableOpacity
-      style={styles.container}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
+    <View style={styles.container}>
       <View style={styles.content}>
         <View style={styles.leftSection}>
           <Image
@@ -73,35 +69,27 @@ const StaffCard = ({ staff, onPress, onEdit, onDelete }) => {
               {staff.status}
             </Text>
           </View>
-          
+
           <View style={styles.actions}>
-            <TouchableOpacity
-              style={[styles.actionButton, styles.editButton]}
-              onPress={onEdit}
-            >
-              <Feather name="edit-2" size={16} color={Colors.blueProduct} />
-            </TouchableOpacity>
-            <TouchableOpacity
+            {!!onDelete && <TouchableOpacity
               style={[styles.actionButton, styles.deleteButton]}
               onPress={onDelete}
             >
               <Feather name="trash-2" size={16} color={Colors.error} />
-            </TouchableOpacity>
+            </TouchableOpacity>}
           </View>
         </View>
       </View>
 
       <View style={styles.footer}>
         <View style={styles.footerItem}>
-          <Feather name="calendar" size={14} color={Colors.textSecondary} />
-          <Text style={styles.footerText}>Joined {staff.join_date}</Text>
-        </View>
-        <View style={styles.footerItem}>
-          <Feather name="dollar-sign" size={14} color={Colors.success} />
-          <Text style={styles.footerText}>${staff.salary?.toLocaleString()}/month</Text>
+          {!!staff.join_date && <>
+            <Feather name="calendar" size={14} color={Colors.textSecondary} />
+            <Text style={styles.footerText}>Joined {staff.join_date}</Text>
+          </>}
         </View>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 };
 

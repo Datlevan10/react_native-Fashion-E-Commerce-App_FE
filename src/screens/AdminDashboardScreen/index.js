@@ -43,7 +43,6 @@ export default function AdminDashboardScreen({ navigation }) {
     cancelledOrders: 0,
   });
   const [recentOrders, setRecentOrders] = useState([]);
-  const [topProducts, setTopProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -68,7 +67,6 @@ export default function AdminDashboardScreen({ navigation }) {
         activeCartsRes,
         ordersRes,
         recentOrdersRes,
-        topProductsRes,
       ] = await Promise.all([
         apiService.getTotalCustomers(),
         apiService.getTotalStaff(),
@@ -78,7 +76,6 @@ export default function AdminDashboardScreen({ navigation }) {
         apiService.getActiveCarts(),
         apiService.getOrderStatistics(),
         apiService.getRecentOrders(10),
-        apiService.getTopProducts(5),
       ]);
 
 
@@ -118,7 +115,6 @@ export default function AdminDashboardScreen({ navigation }) {
       });
 
       setRecentOrders(safeGetValue(recentOrdersRes, 'data.orders', []) || safeGetValue(recentOrdersRes, 'data.data', []));
-      setTopProducts(safeGetValue(topProductsRes, 'data.products', []) || safeGetValue(topProductsRes, 'data.data', []));
     } catch (error) {
       console.error("Error fetching dashboard data:", error);
       // Set default values if API calls fail
@@ -205,8 +201,8 @@ export default function AdminDashboardScreen({ navigation }) {
       end={{ x: 0, y: 0.8 }}
     >
       <SafeAreaView style={styles.safeArea}>
-        <ScrollView 
-          style={styles.scrollView} 
+        <ScrollView
+          style={styles.scrollView}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -334,8 +330,14 @@ export default function AdminDashboardScreen({ navigation }) {
           {/* Charts Section */}
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>Phân tích</Text>
-            <SalesChart />
-            <OrderStatusChart />
+            <SalesChart data={[]} />
+            <OrderStatusChart data={[
+              { status: "Chờ xử lý", count: dashboardData.pendingOrders, color: Colors.warning },
+              { status: "Đã xác nhận", count: dashboardData.confirmedOrders, color: Colors.blueProduct },
+              { status: "Đang giao", count: dashboardData.shippedOrders, color: Colors.primary },
+              { status: "Đã giao", count: dashboardData.deliveredOrders, color: Colors.success },
+              { status: "Đã hủy", count: dashboardData.cancelledOrders, color: Colors.error },
+            ]} />
           </View>
 
           {/* Quick Actions */}

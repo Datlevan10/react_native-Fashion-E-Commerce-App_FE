@@ -199,7 +199,6 @@ const CategoryManagementScreen = () => {
       }
     } catch (error) {
       console.error('Error submitting category:', error);
-      console.log('Error details:', error.response?.data);
       
       let errorMessage = 'Không thể lưu danh mục';
       if (error.response?.data?.error) {
@@ -244,7 +243,6 @@ const CategoryManagementScreen = () => {
               }
             } catch (error) {
               console.error('Error deleting category:', error);
-              console.log('Error details:', error.response?.data);
               
               let errorMessage = 'Không thể xóa danh mục';
               if (error.response?.data?.message) {

@@ -39,18 +39,7 @@ export default function ProductDetailScreen({ route, navigation }) {
         quantityInStock || product.quantityInStock || 0
     );
 
-    // Sample variant data - replace with actual data from API or route params
-    const productVariants = product.variant || [
-        "Condition: 100% New",
-        "CPU: Apple M3 Pro chip with 12-core CPU",
-        "GPU: 18-core GPU, 16-core Neural Engine",
-        "RAM: 18GB",
-        "Storage: 512GB SSD",
-        "Display: 16-inch Liquid Retina XDR display",
-        "Interface: Three Thunderbolt 4 ports, HDMI port, SDXC card slot, headphone jack, MagSafe 3 ports",
-        "Backlit Magic Keyboard with Touch ID – US English",
-        "Weight: 2.14 kg",
-    ];
+    const productVariants = Array.isArray(product.variant) ? product.variant : [];
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
     const [isExpanded, setIsExpanded] = useState(false);
     const [isFavorite, setIsFavorite] = useState(false);
@@ -104,20 +93,12 @@ export default function ProductDetailScreen({ route, navigation }) {
         };
 
         // Make fetchCartItemCount accessible outside useEffect
-        window.refreshCartCount = fetchCartItemCount;
-
         const checkIfFavorite = async () => {
             const customerId = await SecureStore.getItemAsync("customer_id");
             if (!customerId) return;
-
-            const response = await apiService.checkFavoriteProduct({
-                customer_id: customerId,
-                product_id: product.productId,
-            });
-
-            if (response.status === 200) {
-                setIsFavorite(response.data.isFavorite);
-            }
+            const response = await apiService.getFavoriteProductByCustomerId(customerId);
+            const favorites = response.data?.data || [];
+            setIsFavorite(favorites.some((favorite) => String(favorite.product_id) === String(product.productId)));
         };
 
         const getAllReviews = async () => {
@@ -182,18 +163,12 @@ export default function ProductDetailScreen({ route, navigation }) {
 
         fetchData();
 
-        // Set up interval to refresh cart count periodically
-        const interval = setInterval(() => {
-            fetchCartItemCount();
-        }, 5000); // Refresh every 5 seconds
-
-        // Focus listener to refresh cart when screen is focused
+        // Refresh the badge when the screen becomes active.
         const unsubscribe = navigation.addListener("focus", () => {
             fetchCartItemCount();
         });
 
         return () => {
-            clearInterval(interval);
             unsubscribe();
         };
     }, [navigation]);
@@ -331,16 +306,6 @@ export default function ProductDetailScreen({ route, navigation }) {
             Alert.alert("Error", errorMessage);
         }
     };
-    const mockReviews = [
-        {
-            review_id: "1",
-            customer_name: "John Doe",
-            review_product: "Great product!",
-            stars_review: 5,
-            review_date: "2025-01-16T12:00:00Z",
-        },
-    ];
-
     return (
         <View style={styles.container}>
             <View style={styles.itemOne}>
@@ -494,7 +459,7 @@ export default function ProductDetailScreen({ route, navigation }) {
                         <CustomButton
                             title="MUA NGAY"
                             backgroundColor={Colors.blackColor}
-                            onPress={() => {
+                            onPress={async () => {
                                 if (!selectedColor || !selectedSize) {
                                     Alert.alert(
                                         "Error",
@@ -503,21 +468,61 @@ export default function ProductDetailScreen({ route, navigation }) {
                                     return;
                                 }
 
-                                // Navigate to OrderScreen with product data
-                                const orderItem = {
-                                    product_id: product.productId,
-                                    product_name: product.productName,
-                                    image_url: images[0],
-                                    new_price: product.newPrice,
-                                    quantity: 1,
-                                    color: selectedColor,
-                                    size: selectedSize,
-                                };
-
-                                navigation.navigate("OrderScreen", {
-                                    cartItems: [orderItem],
-                                    cartId: null, // Direct buy, no cart needed
-                                });
+                                if (!customerId) {
+                                    navigation.navigate("LoginScreen");
+                                    return;
+                                }
+                                if (productQuantity < 1) {
+                                    Alert.alert("Out of stock", "This product is currently unavailable.");
+                                    return;
+                                }
+                                try {
+                                    const addResponse = await apiService.addToCart({
+                                        customer_id: customerId,
+                                        product_id: product.productId,
+                                        quantity: 1,
+                                        color: selectedColor,
+                                        size: selectedSize,
+                                    });
+                                    const created = addResponse.data?.data;
+                                    const itemId = created?.cart_detail_id || created?.id;
+                                    let cartId = created?.cart_id;
+                                    let selectedItem = created;
+                                    if (!itemId || !cartId) {
+                                        const [cartResponse, itemsResponse] = await Promise.all([
+                                            apiService.getCustomerCart(customerId),
+                                            apiService.getProductInCartDetailByCustomerId(customerId),
+                                        ]);
+                                        const cartPayload = cartResponse.data?.data;
+                                        cartId = cartId || cartPayload?.cart_id || cartPayload?.id;
+                                        const items = itemsResponse.data?.data || [];
+                                        selectedItem = items.find((item) =>
+                                            String(item.product_id) === String(product.productId) &&
+                                            String(item.color || "") === String(selectedColor) &&
+                                            String(item.size || "") === String(selectedSize)
+                                        );
+                                    }
+                                    const cartDetailId = selectedItem?.cart_detail_id || selectedItem?.id || itemId;
+                                    if (!cartId || !cartDetailId) throw new Error("The server did not return a valid cart item.");
+                                    navigation.navigate("OrderScreen", {
+                                        cartId,
+                                        cartItems: [{
+                                            ...selectedItem,
+                                            cart_detail_id: cartDetailId,
+                                            cart_id: cartId,
+                                            product_id: product.productId,
+                                            product_name: product.productName,
+                                            image_url: images[0],
+                                            unit_price: Number(selectedItem?.unit_price ?? selectedItem?.new_price ?? product.newPrice),
+                                            quantity: Number(selectedItem?.quantity ?? 1),
+                                            color: selectedColor,
+                                            size: selectedSize,
+                                        }],
+                                        fromCart: false,
+                                    });
+                                } catch (error) {
+                                    Alert.alert("Unable to start checkout", error.response?.data?.message || error.message || "Please try again.");
+                                }
                             }}
                         />
                     </View>

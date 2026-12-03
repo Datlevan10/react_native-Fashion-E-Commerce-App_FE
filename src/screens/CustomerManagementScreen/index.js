@@ -34,15 +34,14 @@ export default function CustomerManagementScreen({ navigation }) {
     try {
       setLoading(true);
       const response = await apiService.getAllCustomers();
-      
+
       // Handle different possible response structures
       const responseData = response.data;
       const customers = responseData.data || responseData.customers || responseData || [];
-      
+
       setCustomers(customers);
     } catch (error) {
       console.error("Error fetching customers data:", error);
-      console.log("Response error:", error.response?.data);
       Alert.alert("Lỗi", "Không thể tải dữ liệu khách hàng. Vui lòng thử lại.");
     } finally {
       setLoading(false);
@@ -74,7 +73,7 @@ export default function CustomerManagementScreen({ navigation }) {
 
   const renderCustomerCard = ({ item }) => {
     const customerId = item.id || item.customer_id;
-    
+
     return (
       <CustomerCard
         customer={item}

@@ -7,7 +7,6 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
 
 import Colors from '../styles/Color';
 import AdminDashboardScreen from '../screens/AdminDashboardScreen';
@@ -20,23 +19,16 @@ import OrderManagementScreen from '../screens/OrderManagementScreen';
 import AdminOrderDetailsScreen from '../screens/AdminOrderDetailsScreen';
 import CustomerDetailsScreen from '../screens/CustomerDetailsScreen';
 import ReportsScreen from '../screens/ReportsScreen';
+import AddStaffScreen from '../screens/StaffManagementScreen/AddStaffScreen';
+import { handleLogout as logoutSession } from '../utils/AuthUtils';
 
 const Stack = createStackNavigator();
 
 const CustomDrawerContent = ({ navigation, onClose }) => {
   const handleLogout = async () => {
     try {
-      // Clear all admin tokens
-      await SecureStore.deleteItemAsync('admin_access_token');
-      await SecureStore.deleteItemAsync('admin_refresh_token');
-      await SecureStore.deleteItemAsync('admin_id');
-      await SecureStore.deleteItemAsync('admin_token_expiry');
-      await SecureStore.deleteItemAsync('user_type');
-      
-      // Close drawer first
       if (onClose) onClose();
-      
-      // Navigate to login - need to go to root navigator
+      await logoutSession(null, 'admin');
       const rootNavigation = navigation.getParent();
       if (rootNavigation) {
         rootNavigation.reset({
@@ -115,7 +107,7 @@ const CustomDrawerContent = ({ navigation, onClose }) => {
 
   const renderIcon = (iconName, iconType, color, size = 24) => {
     const iconProps = { name: iconName, size, color };
-    
+
     switch (iconType) {
       case 'MaterialIcons':
         return <MaterialIcons {...iconProps} />;
@@ -143,7 +135,7 @@ const CustomDrawerContent = ({ navigation, onClose }) => {
           <MaterialIcons name="admin-panel-settings" size={40} color={Colors.whiteColor} />
         </View>
         <Text style={styles.adminName}>Bảng quản trị</Text>
-        <Text style={styles.adminEmail}>Computer Store App</Text>
+        <Text style={styles.adminEmail}>Fashion E-Commerce App</Text>
       </View>
 
       {/* Menu Items */}
@@ -235,6 +227,7 @@ const AdminWithDrawer = () => {
             title: 'Quản lý nhân viên',
           }}
         />
+        <Stack.Screen name="AddStaffScreen" component={AddStaffScreen} options={{ title: 'Add staff member' }} />
         <Stack.Screen
           name="ProductManagement"
           component={ProductManagementScreen}

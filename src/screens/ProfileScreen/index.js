@@ -50,12 +50,12 @@ export default function ProfileScreen({ navigation }) {
           if (ordersResponse.status === 'fulfilled' && ordersResponse.value.data?.data) {
             const orders = ordersResponse.value.data.data;
             const totalOrders = orders.length;
-            
+
             // Calculate total income from completed orders
             const totalIncome = orders
               .filter(order => order.order_status === 'completed' || order.order_status === 'delivered')
               .reduce((sum, order) => sum + parseFloat(order.total_price || 0), 0);
-            
+
             setOrderStats({
               totalOrders,
               totalIncome,
@@ -93,7 +93,7 @@ export default function ProfileScreen({ navigation }) {
 
   const handleRowPress = (title) => {
     console.log("Navigating to:", title);
-    
+
     switch (title) {
       case "Cài đặt":
         navigation.navigate("SettingsScreen");
@@ -102,7 +102,7 @@ export default function ProfileScreen({ navigation }) {
         navigation.navigate("MyOrderScreen");
         break;
       case "Thông báo":
-        navigation.navigate("NotificationScreen");
+        navigation.navigate("HomeScreen", { screen: "Notification" });
         break;
       case "Ngôn ngữ":
         // Could navigate to a language selector or settings
