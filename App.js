@@ -1,12 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
-import MainApp from './src/index';
+import AppProviders from './src/app/AppProviders';
 
 export default function App() {
-  return (
-    <>
-      <MainApp />
-      <StatusBar style="auto" />
-    </>
-  );
+    return (
+        <>
+            <AppProviders />
+            <StatusBar style="auto" />
+        </>
+    );
 }
