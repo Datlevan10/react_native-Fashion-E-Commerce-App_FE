@@ -13,8 +13,8 @@ import CustomTextInput from "../../components/TextField/CustomTextInput";
 import Colors from "../../styles/Color";
 import CustomHandleButton from "../../components/Button/CustomHandleButton";
 import apiService from "../../api/ApiService";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
+import { clearSession } from "../../utils/AuthUtils";
 
 const ChangePasswordScreen = ({ navigation }) => {
   const [oldPassword, setOldPassword] = useState("");
@@ -61,24 +61,7 @@ const ChangePasswordScreen = ({ navigation }) => {
     try {
       setLoading(true);
       
-      // Get customer ID from AsyncStorage or SecureStore
-      console.log('Tìm kiếm thông tin khách hàng...');
-      let customerId = null;
-      
-      // Try to get from SecureStore first
-      const secureCustomerId = await SecureStore.getItemAsync('customer_id');
-      if (secureCustomerId) {
-        customerId = secureCustomerId;
-        console.log('Tìm thấy customer_id từ SecureStore:', customerId);
-      } else {
-        // Try AsyncStorage
-        const customerInfo = await AsyncStorage.getItem('customerInfo');
-        if (customerInfo) {
-          const customer = JSON.parse(customerInfo);
-          customerId = customer.customer_id || customer.id;
-          console.log('Tìm thấy customer_id từ AsyncStorage:', customerId);
-        }
-      }
+      const customerId = await SecureStore.getItemAsync('customer_id');
       
       if (!customerId) {
         console.error('Không tìm thấy customer_id');
@@ -115,12 +98,7 @@ const ChangePasswordScreen = ({ navigation }) => {
             {
               text: "OK",
               onPress: async () => {
-                // Clear stored data and navigate to login
-                console.log('Xóa dữ liệu lưu trữ và chuyển đến màn hình đăng nhập');
-                await AsyncStorage.removeItem('customerInfo');
-                await AsyncStorage.removeItem('authToken');
-                await SecureStore.deleteItemAsync('customer_id');
-                await SecureStore.deleteItemAsync('access_token');
+                await clearSession('customer');
                 navigation.reset({
                   index: 0,
                   routes: [{ name: 'LoginScreen' }],

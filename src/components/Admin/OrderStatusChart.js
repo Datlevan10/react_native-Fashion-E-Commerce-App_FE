@@ -4,21 +4,21 @@ import { FontAwesome5 } from "@expo/vector-icons";
 import Colors from "../../styles/Color";
 
 const OrderStatusChart = ({ data = [] }) => {
-  // Default data for demonstration
-  const defaultData = [
-    { status: "Chưa giải quyết", count: 25, color: Colors.warning },
-    { status: "Đã xác nhận", count: 45, color: Colors.blueProduct },
-    { status: "Đã vận chuyển", count: 60, color: Colors.primary },
-    { status: "Đã giao hàng", count: 120, color: Colors.success },
-    { status: "Đã hủy", count: 8, color: Colors.error },
-  ];
-
-  const chartData = data.length > 0 ? data : defaultData;
+  const chartData = Array.isArray(data) ? data : [];
   const total = chartData.reduce((sum, item) => sum + item.count, 0);
+
+  if (total === 0) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>Phân phối trạng thái đơn hàng</Text>
+        <Text style={styles.emptyState}>Chưa có dữ liệu trạng thái đơn hàng.</Text>
+      </View>
+    );
+  }
 
   const renderStatusItem = (item, index) => {
     const percentage = ((item.count / total) * 100).toFixed(1);
-    
+
     return (
       <View key={index} style={styles.statusItem}>
         <View style={styles.statusInfo}>
@@ -145,6 +145,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderColor,
     borderBottomOpacity: 0.2,
   },
+  emptyState: { color: Colors.textSecondary, paddingVertical: 16 },
   statusInfo: {
     flexDirection: "row",
     alignItems: "center",

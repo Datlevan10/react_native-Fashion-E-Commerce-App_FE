@@ -1,59 +1,48 @@
 {
-  "expo": {
-    "name": "Computer store App",
-    "slug": "fashion-e-commerce-app",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "scheme": "computer-store",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.computer-store.ecommerce",
-      "infoPlist": {
-        "LSApplicationQueriesSchemes": [
-          "zalopay",
-          "zalopay-sandbox",
-          "zalopayqc",
-          "zalo",
-          "demozpdk"
-        ]
-      }
-    },
-    "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
-      },
-      "package": "com.computer-store.ecommerce",
-      "intentFilters": [
-        {
-          "action": "VIEW",
-          "data": [
-            {
-              "scheme": "demozpdk"
+    "expo": {
+        "name": "Fashion E-Commerce App",
+        "slug": "fashion-e-commerce-app",
+        "version": "1.0.0",
+        "orientation": "portrait",
+        "icon": "./assets/icon.png",
+        "userInterfaceStyle": "light",
+        "scheme": "fashion-e-commerce-app",
+        "splash": {
+            "image": "./assets/splash.png",
+            "resizeMode": "contain",
+            "backgroundColor": "#ffffff"
+        },
+        "ios": {
+            "supportsTablet": true,
+            "bundleIdentifier": "com.computer-store.ecommerce",
+            "infoPlist": {}
+        },
+        "android": {
+            "adaptiveIcon": {
+                "foregroundImage": "./assets/adaptive-icon.png",
+                "backgroundColor": "#FFFFFF"
             },
-            {
-              "scheme": "zalopayqc"
-            },
-            {
-              "scheme": "zalopay-sandbox"
-            },
-            {
-              "scheme": "computer-store"
-            }
-          ],
-          "category": ["BROWSABLE", "DEFAULT"]
+            "package": "com.computer-store.ecommerce",
+            "intentFilters": [
+                {
+                    "action": "VIEW",
+                    "data": [
+                        {
+                            "scheme": "fashion-e-commerce-app"
+                        },
+                        {
+                            "scheme": "happyfield"
+                        },
+                        {
+                            "scheme": "computer-store"
+                        }
+                    ],
+                    "category": ["BROWSABLE", "DEFAULT"]
+                }
+            ]
+        },
+        "web": {
+            "favicon": "./assets/favicon.png"
         }
-      ]
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
     }
-  }
 }

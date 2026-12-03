@@ -1,11 +1,15 @@
-# Fashion-E-Commerce-App_FE
+# Fashion E-Commerce App
 
-Fashion E-Commerce App
+React Native 0.81.4 and Expo 54 frontend for iOS and Android.
 
+The app uses `EXPO_PUBLIC_API_URL` as its Laravel API origin (omit `/api/v1`).
+Copy `.env.example` and provide an environment-specific URL before running a
+local build. See `docs/FRONTEND_AUDIT.md` for frontend behavior, backend
+contract assumptions, and release checks.
 
 ## Project introduction
 
-This Fashion E-Commerce App(Front-End) project is built with React Native a JavaScript framework. It runs on the EXpo application and the real device is the iPhone 12 IOS operating system.
+This JavaScript app uses React Native and Expo and supports iOS and Android.
 
 ## Illustration image for the project
 
@@ -15,11 +19,6 @@ This Fashion E-Commerce App(Front-End) project is built with React Native a Java
 ![4](https://github.com/user-attachments/assets/daab0896-e832-44a3-83fb-8feb4b65d0c0)
 ![5](https://github.com/user-attachments/assets/f5743fe7-df0b-4244-9349-096f2d82a61a)
 
-Here are a few resources to get you started if this is your first React Native project:
-
-- [Design: Reference design sample of the project](https://dribbble.com/shots/24095196-Fashion-E-Commerce-App)
-
-
-For help getting started with React Native development, view the
-[online documentation](https://reactnative.dev/docs/tutorial), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Run `npm install`, then `npm start` to open Expo. Quality checks are available
+through `npm test`, `npm run lint`, `npm run format:check`, and
+`npm run typecheck`.

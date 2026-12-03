@@ -29,7 +29,7 @@ const MyOrdersScreen = ({ navigation }) => {
     try {
       setError(null);
       const customer_id = await SecureStore.getItemAsync("customer_id");
-      
+
       if (!customer_id) {
         setError("Please login to view your orders");
         setLoading(false);
@@ -37,10 +37,10 @@ const MyOrdersScreen = ({ navigation }) => {
       }
 
       const response = await ApiService.getCustomerOrders(customer_id);
-      
+
       if (response.status === 200 && response.data?.data) {
         // Sort orders by date (newest first)
-        const sortedOrders = response.data.data.sort((a, b) => 
+        const sortedOrders = response.data.data.sort((a, b) =>
           new Date(b.order_date) - new Date(a.order_date)
         );
         setOrders(sortedOrders);
@@ -68,7 +68,7 @@ const MyOrdersScreen = ({ navigation }) => {
   const getStatusColor = (status) => {
     const statusColors = {
       pending: "#FF9800",
-      confirmed: "#2196F3", 
+      confirmed: "#2196F3",
       processing: "#9C27B0",
       shipped: "#607D8B",
       delivered: "#4CAF50",
@@ -104,7 +104,7 @@ const MyOrdersScreen = ({ navigation }) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('vi-VN', {
       day: '2-digit',
-      month: '2-digit', 
+      month: '2-digit',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit'
@@ -122,10 +122,10 @@ const MyOrdersScreen = ({ navigation }) => {
           <Text style={styles.orderIdValue}>{item.order_id}</Text>
         </View>
         <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.order_status) }]}>
-          <Feather 
-            name={getStatusIcon(item.order_status)} 
-            size={14} 
-            color="white" 
+          <Feather
+            name={getStatusIcon(item.order_status)}
+            size={14}
+            color="white"
           />
           <Text style={styles.statusText}>{item.order_status?.toUpperCase()}</Text>
         </View>
@@ -137,12 +137,12 @@ const MyOrdersScreen = ({ navigation }) => {
             <Feather name="calendar" size={16} color={Colors.darkGray} />
             <Text style={styles.infoText}>{formatDate(item.order_date)}</Text>
           </View>
-          
+
           <View style={styles.infoRow}>
             <Feather name="credit-card" size={16} color={Colors.darkGray} />
             <Text style={styles.infoText}>{item.payment_method || 'Not specified'}</Text>
           </View>
-          
+
           {item.shipping_address && (
             <View style={styles.infoRow}>
               <Feather name="map-pin" size={16} color={Colors.darkGray} />
@@ -152,7 +152,7 @@ const MyOrdersScreen = ({ navigation }) => {
             </View>
           )}
         </View>
-        
+
         <View style={styles.priceContainer}>
           <Text style={styles.totalPrice}>{formatPrice(item.total_price)}</Text>
           {item.discount > 0 && (
@@ -182,9 +182,9 @@ const MyOrdersScreen = ({ navigation }) => {
       <Text style={styles.emptySubtitle}>
         You haven't placed any orders yet. Start shopping to see your orders here!
       </Text>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.shopButton}
-        onPress={() => navigation.navigate('Home')}
+        onPress={() => navigation.navigate('HomeScreen')}
       >
         <Text style={styles.shopButtonText}>Start Shopping</Text>
       </TouchableOpacity>
@@ -215,10 +215,10 @@ const MyOrdersScreen = ({ navigation }) => {
           </TouchableOpacity>
           <Text style={styles.headerTitle}>My Orders</Text>
           <TouchableOpacity onPress={handleRefresh} disabled={loading}>
-            <Feather 
-              name="refresh-cw" 
-              size={24} 
-              color={loading ? Colors.lightGray : Colors.blackColor} 
+            <Feather
+              name="refresh-cw"
+              size={24}
+              color={loading ? Colors.lightGray : Colors.blackColor}
             />
           </TouchableOpacity>
         </View>

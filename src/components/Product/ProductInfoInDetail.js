@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, Dimensions } from "react-native";
 import Feather from "react-native-vector-icons/Feather";
 import AntDesign from "react-native-vector-icons/AntDesign";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
-import { STORE_NAME_MAP } from "../../constants/storeName";
 import Colors from "../../styles/Color";
 
 const ProductInfoInDetail = ({
@@ -19,7 +18,7 @@ const ProductInfoInDetail = ({
         <View style={styles.container}>
             <View style={styles.row}>
                 <Text style={styles.brandText}>
-                    {STORE_NAME_MAP[storeName]?.display || storeName}
+                    {storeName || ""}
                 </Text>
                 <View style={styles.ratingContainer}>
                     <AntDesign name="star" size={15} color="#ffc32b" />

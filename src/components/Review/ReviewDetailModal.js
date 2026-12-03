@@ -279,7 +279,6 @@ const ReviewDetailModal = ({ visible, onClose, review }) => {
                   <ReportReviewModal
                     isVisible={isModalVisible}
                     onClose={() => setModalVisible(false)}
-                    storeName="H&M"
                     reviewId={review.review_id}
                     reporterId={customerId}
                   />
@@ -461,7 +460,6 @@ const styles = StyleSheet.create({
   likeButton: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 0,
     borderWidth: 1,
     borderRadius: 5,
     borderColor: "#ccc",

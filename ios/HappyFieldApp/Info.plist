@@ -7,7 +7,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>Computer Store App</string>
+    <string>Fashion E-Commerce App</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -27,8 +27,9 @@
       <dict>
         <key>CFBundleURLSchemes</key>
         <array>
+          <string>fashion-e-commerce-app</string>
           <string>happyfield</string>
-          <string>com.happyfield.ecommerce</string>
+          <string>computer-store</string>
         </array>
       </dict>
     </array>
@@ -46,11 +47,9 @@
       <true/>
     </dict>
     <key>NSCameraUsageDescription</key>
-    <string>Allow $(PRODUCT_NAME) to access your camera</string>
-    <key>NSMicrophoneUsageDescription</key>
-    <string>Allow $(PRODUCT_NAME) to access your microphone</string>
+    <string>Take a profile photo when you choose to update your photo.</string>
     <key>NSPhotoLibraryUsageDescription</key>
-    <string>Allow $(PRODUCT_NAME) to access your photos</string>
+    <string>Select photos to update a profile, product listing, or review.</string>
     <key>RCTNewArchEnabled</key>
     <true/>
     <key>UILaunchStoryboardName</key>

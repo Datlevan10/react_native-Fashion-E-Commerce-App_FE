@@ -32,7 +32,6 @@ const ReportsScreen = () => {
         totalRevenue: 0,
         totalOrders: 0,
         averageOrderValue: 0,
-        growthRate: 0,
     });
 
     const [customerData, setCustomerData] = useState({
@@ -59,6 +58,10 @@ const ReportsScreen = () => {
         try {
             if (refresh) setRefreshing(true);
             else setLoading(true);
+            setSalesData({ totalRevenue: 0, totalOrders: 0, averageOrderValue: 0, revenueByStatus: [] });
+            setCustomerData({ totalCustomers: 0, newCustomers: 0, returningCustomers: 0, customerRetentionRate: 0 });
+            setProductData({ totalProducts: 0, topSellingProducts: [], lowStockProducts: [], categoryPerformance: [] });
+            setOverviewStats([]);
 
             const endDate = new Date().toISOString().split("T")[0];
             const startDate = new Date();
@@ -105,7 +108,6 @@ const ReportsScreen = () => {
                         icon: "users",
                         iconType: "Feather",
                         color: Colors.primary,
-                        change: "+12%",
                     },
                     {
                         title: "Tổng số nhân viên",
@@ -113,7 +115,6 @@ const ReportsScreen = () => {
                         icon: "user-friends",
                         iconType: "FontAwesome5",
                         color: Colors.secondary,
-                        change: "+2%",
                     },
                     {
                         title: "Tổng sản phẩm",
@@ -121,7 +122,6 @@ const ReportsScreen = () => {
                         icon: "package",
                         iconType: "Feather",
                         color: Colors.warning,
-                        change: "+8%",
                     },
                     {
                         title: "Tổng số đơn hàng",
@@ -129,7 +129,6 @@ const ReportsScreen = () => {
                         icon: "shopping-bag",
                         iconType: "Feather",
                         color: Colors.success,
-                        change: "+25%",
                     },
                     {
                         title: "Giỏ hàng đang hoạt động",
@@ -137,7 +136,6 @@ const ReportsScreen = () => {
                         icon: "shopping-cart",
                         iconType: "Feather",
                         color: Colors.info,
-                        change: "-5%",
                     },
                     {
                         title: "Doanh thu",
@@ -147,7 +145,6 @@ const ReportsScreen = () => {
                         icon: "dollar-sign",
                         iconType: "Feather",
                         color: Colors.success,
-                        change: "+18%",
                     },
                 ];
                 setOverviewStats(overviewData);
@@ -163,7 +160,6 @@ const ReportsScreen = () => {
                     totalRevenue: revenueData.total_revenue || 0,
                     totalOrders: revenueData.total_orders || 0,
                     averageOrderValue: revenueData.average_order_value || 0,
-                    growthRate: 0, // Calculate if you have previous period data
                     revenueByStatus: revenueData.revenue_by_status || [],
                 });
             }
@@ -200,8 +196,8 @@ const ReportsScreen = () => {
                 setProductData({
                     totalProducts: prodData.totalProducts || 0,
                     topSellingProducts: prodData.topSellingProducts || [],
-                    lowStockProducts: [], // Not available from backend yet
-                    categoryPerformance: [], // Not available from backend yet
+                    lowStockProducts: prodData.lowStockProducts || [],
+                    categoryPerformance: prodData.categoryPerformance || [],
                 });
             }
         } catch (error) {
@@ -213,31 +209,8 @@ const ReportsScreen = () => {
         }
     };
 
-    // This function is no longer needed as we use the single dashboard API
-    // Keeping for backwards compatibility if needed
-    const fetchDashboardStats = async (startDateStr, endDate) => {
-        console.log("fetchDashboardStats is deprecated. Use getDashboardStats API instead.");
-        return [];
-    };
-
     const handleRefresh = () => {
         fetchReportsData(true);
-    };
-
-    const handleExportReport = () => {
-        Alert.alert("Export Report", "Choose export format:", [
-            { text: "Cancel", style: "cancel" },
-            { text: "PDF", onPress: () => exportToPDF() },
-            { text: "Excel", onPress: () => exportToExcel() },
-        ]);
-    };
-
-    const exportToPDF = () => {
-        Alert.alert("Info", "PDF export functionality not implemented yet");
-    };
-
-    const exportToExcel = () => {
-        Alert.alert("Info", "Excel export functionality not implemented yet");
     };
 
     const renderIcon = (iconName, iconType, color, size = 24) => {
@@ -266,18 +239,6 @@ const ReportsScreen = () => {
             <View style={styles.statInfo}>
                 <Text style={styles.statValue}>{stat.value}</Text>
                 <Text style={styles.statTitle}>{stat.title}</Text>
-                <Text
-                    style={[
-                        styles.statChange,
-                        {
-                            color: stat.change.startsWith("+")
-                                ? Colors.success
-                                : Colors.error,
-                        },
-                    ]}
-                >
-                    {stat.change}
-                </Text>
             </View>
         </View>
     );
@@ -357,9 +318,7 @@ const ReportsScreen = () => {
         <View style={styles.tabContent}>
             <Text style={styles.sectionTitle}>Tổng quan về doanh nghiệp</Text>
             <View style={styles.statsGrid}>
-                {overviewStats.map((stat, index) =>
-                    renderStatCard(stat, index)
-                )}
+                {overviewStats.length > 0 ? overviewStats.map((stat, index) => renderStatCard(stat, index)) : <Text style={styles.emptyState}>Không có dữ liệu báo cáo cho khoảng thời gian này.</Text>}
             </View>
         </View>
     );
@@ -398,23 +357,7 @@ const ReportsScreen = () => {
                     </Text>
                 </View>
 
-                <View style={styles.metricCard}>
-                    <Text
-                        style={[
-                            styles.metricValue,
-                            {
-                                color:
-                                    salesData.growthRate >= 0
-                                        ? Colors.success
-                                        : Colors.error,
-                            },
-                        ]}
-                    >
-                        {salesData.growthRate >= 0 ? "+" : ""}
-                        {salesData.growthRate}%
-                    </Text>
-                    <Text style={styles.metricLabel}>Tốc độ tăng trưởng</Text>
-                </View>
+
             </View>
 
             {/* Revenue breakdown by status if available */}
@@ -446,10 +389,10 @@ const ReportsScreen = () => {
                     color={Colors.textSecondary}
                 />
                 <Text style={styles.chartPlaceholderText}>
-                    Biểu đồ doanh số
+                    Dữ liệu biểu đồ doanh số chưa khả dụng
                 </Text>
                 <Text style={styles.chartPlaceholderSubtext}>
-                    Việc trực quan hóa biểu đồ sẽ được thực hiện tại đây.
+                    API báo cáo hiện không cung cấp doanh thu theo ngày.
                 </Text>
             </View>
         </View>
@@ -495,10 +438,10 @@ const ReportsScreen = () => {
                     color={Colors.textSecondary}
                 />
                 <Text style={styles.chartPlaceholderText}>
-                    Phân phối cho khách hàng
+                    Phân tích khách hàng
                 </Text>
                 <Text style={styles.chartPlaceholderSubtext}>
-                    Biểu đồ phân tích khách hàng sẽ được hiển thị tại đây.
+                    API báo cáo hiện không cung cấp dữ liệu biểu đồ khách hàng.
                 </Text>
             </View>
         </View>
@@ -528,7 +471,6 @@ const ReportsScreen = () => {
                 )}
             </View>
 
-            {/* Low stock products section removed - not available from backend yet */}
 
             <View style={styles.chartPlaceholder}>
                 <Feather
@@ -540,7 +482,7 @@ const ReportsScreen = () => {
                     Hiệu suất sản phẩm
                 </Text>
                 <Text style={styles.chartPlaceholderSubtext}>
-                    Biểu đồ phân tích sản phẩm sẽ được hiển thị tại đây.
+                    API báo cáo hiện không cung cấp dữ liệu biểu đồ danh mục.
                 </Text>
             </View>
         </View>
@@ -583,17 +525,7 @@ const ReportsScreen = () => {
                 {/* Header */}
                 <View style={styles.header}>
                     <Text style={styles.headerTitle}>Báo cáo & Phân tích</Text>
-                    <TouchableOpacity
-                        style={styles.exportButton}
-                        onPress={handleExportReport}
-                    >
-                        <Feather
-                            name="download"
-                            size={20}
-                            color={Colors.primary}
-                        />
-                        <Text style={styles.exportButtonText}>Xuất file</Text>
-                    </TouchableOpacity>
+
                 </View>
 
                 {/* Date Range Selector */}
@@ -638,20 +570,6 @@ const styles = StyleSheet.create({
         fontSize: 24,
         fontWeight: "600",
         color: Colors.blackColor,
-    },
-    exportButton: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        backgroundColor: Colors.primary + "20",
-        borderRadius: 6,
-    },
-    exportButtonText: {
-        marginLeft: 6,
-        fontSize: 14,
-        color: Colors.primary,
-        fontWeight: "500",
     },
     dateRangeContainer: {
         flexDirection: "row",
@@ -750,10 +668,7 @@ const styles = StyleSheet.create({
         color: Colors.textSecondary,
         marginBottom: 4,
     },
-    statChange: {
-        fontSize: 12,
-        fontWeight: "600",
-    },
+    emptyState: { color: Colors.textSecondary, padding: 16 },
     metricsContainer: {
         flexDirection: "row",
         flexWrap: "wrap",

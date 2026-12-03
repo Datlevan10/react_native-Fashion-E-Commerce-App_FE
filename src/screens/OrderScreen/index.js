@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
     View,
     Text,
@@ -10,7 +10,6 @@ import {
     ActivityIndicator,
     Image,
     SafeAreaView,
-    Linking,
 } from "react-native";
 import {
     Feather,
@@ -19,11 +18,11 @@ import {
     AntDesign,
 } from "react-native-vector-icons";
 import * as SecureStore from "expo-secure-store";
-import * as Clipboard from 'expo-clipboard';
 import Colors from "../../styles/Color";
 import apiService from "../../api/ApiService";
 import API_BASE_URL from "../../configs/config";
-import ZaloPayService from "../../services/ZaloPayService";
+import ZaloPayService from "../../features/payments/services/ZaloPayService";
+import { buildOrderPayload, calculateCartTotal, normalizeCartItem, validateCheckout } from "../../utils/commerce";
 
 const OrderScreen = ({ navigation, route }) => {
     const { cartId, cartItems = [] } = route.params || {};
@@ -33,33 +32,20 @@ const OrderScreen = ({ navigation, route }) => {
         shipping_city: "",
         shipping_phone: "",
         payment_method: "cash_on_delivery",
-        shipping_method: "standard",
         notes: "",
     });
 
     const [loading, setLoading] = useState(false);
+    const [orderStarted, setOrderStarted] = useState(false);
     const [customerId, setCustomerId] = useState(null);
-    const [orderItems, setOrderItems] = useState(cartItems);
+    const [orderItems, setOrderItems] = useState(cartItems.map(normalizeCartItem));
     const [totalAmount, setTotalAmount] = useState(0);
-    const [shippingFee, setShippingFee] = useState(0);
+    const submitting = useRef(false);
 
     useEffect(() => {
         loadCustomerData();
         calculateTotal();
     }, [orderItems]);
-
-    useEffect(() => {
-        calculateShippingFee();
-    }, [orderData.shipping_method]);
-
-    const calculateShippingFee = () => {
-        const shippingRates = {
-            standard: 25000, // 25,000 VND
-            express: 50000, // 50,000 VND
-            overnight: 100000, // 100,000 VND
-        };
-        setShippingFee(shippingRates[orderData.shipping_method] || 25000);
-    };
 
     const loadCustomerData = async () => {
         try {
@@ -68,17 +54,13 @@ const OrderScreen = ({ navigation, route }) => {
             );
             setCustomerId(customerIdStored);
         } catch (error) {
-            console.error("Error loading customer data:", error);
             Alert.alert("Error", "Please login to continue");
             navigation.navigate("LoginScreen");
         }
     };
 
     const calculateTotal = () => {
-        const total = orderItems.reduce((sum, item) => {
-            return sum + item.unit_price * item.quantity;
-        }, 0);
-        setTotalAmount(total);
+        setTotalAmount(calculateCartTotal(orderItems));
     };
 
     const handleInputChange = (field, value) => {
@@ -89,38 +71,15 @@ const OrderScreen = ({ navigation, route }) => {
     };
 
     const validateOrderData = () => {
-        if (!orderData.shipping_address.trim()) {
-            Alert.alert("Lỗi xác thực", "Vui lòng nhập địa chỉ giao hàng");
-            return false;
-        }
-        if (!orderData.shipping_city.trim()) {
-            Alert.alert("Validation Error", "Please enter shipping city");
-            return false;
-        }
-        if (!orderData.shipping_phone.trim()) {
-            Alert.alert(
-                "Lỗi xác thực",
-                "Vui lòng nhập số điện thoại giao hàng"
-            );
-            return false;
-        }
-        if (!orderData.shipping_method) {
-            Alert.alert("Lỗi xác thực", "Vui lòng chọn phương thức vận chuyển");
-            return false;
-        }
-        if (!orderData.payment_method) {
-            Alert.alert("Lỗi xác thực", "Vui lòng chọn phương thức thanh toán");
-            return false;
-        }
-        if (orderItems.length === 0) {
-            Alert.alert("Lỗi xác thực", "Không có mặt hàng nào trong giỏ hàng");
-            return false;
-        }
-        return true;
+        const message = validateCheckout({ cartId, customerId, items: orderItems, address: orderData.shipping_address, city: orderData.shipping_city, phone: orderData.shipping_phone, paymentMethod: orderData.payment_method });
+        if (message) Alert.alert("Checkout details needed", message);
+        return !message;
     };
 
     const createOrder = async () => {
-        if (!validateOrderData()) return;
+        if (submitting.current || orderStarted || !validateOrderData()) return;
+        submitting.current = true;
+        setOrderStarted(true);
 
         try {
             setLoading(true);
@@ -139,29 +98,12 @@ const OrderScreen = ({ navigation, route }) => {
             }
 
             // Use the simplified backend API format based on your test
-            const orderPayload = {
-                cart_id: cartId,
-                customer_id: customerId,
-                payment_method: orderData.payment_method,
-                shipping_address: `${orderData.shipping_address}, ${orderData.shipping_city}`,
-                discount: 0, // Default discount
-                // Include cart_detail_ids to specify which items to include in the order
-                cart_detail_ids: orderItems.map(item => item.cart_detail_id),
-            };
-
-            // Add optional fields if provided
-            if (orderData.notes && orderData.notes.trim()) {
-                orderPayload.notes = orderData.notes;
-            }
-            if (orderData.shipping_phone && orderData.shipping_phone.trim()) {
-                orderPayload.shipping_phone = orderData.shipping_phone;
-            }
-
-            console.log("Creating order with payload:", orderPayload);
-            console.log("Cart ID being used:", cartId);
-            console.log("Customer ID being used:", customerId);
-            console.log("Selected cart_detail_ids:", orderPayload.cart_detail_ids);
-            console.log("Number of selected items:", orderPayload.cart_detail_ids?.length || 0);
+            const orderPayload = buildOrderPayload({
+                cartId, customerId, items: orderItems,
+                address: orderData.shipping_address, city: orderData.shipping_city,
+                phone: orderData.shipping_phone, paymentMethod: orderData.payment_method,
+                notes: orderData.notes,
+            });
 
             // Handle different payment methods
             if (orderData.payment_method === "zalopay") {
@@ -171,20 +113,18 @@ const OrderScreen = ({ navigation, route }) => {
                 await handleRegularOrder(orderPayload);
             }
         } catch (error) {
-            console.error("Order creation error:", error);
-            console.log("Error details:", error.response?.data);
             const errorMessage =
                 error.response?.data?.message ||
                 error.response?.data?.error ||
                 "Failed to create order. Please try again.";
             Alert.alert("Order Failed", errorMessage);
         } finally {
+            submitting.current = false;
             setLoading(false);
         }
     };
 
     const handleRegularOrder = async (orderPayload) => {
-        console.log('Creating order with payload:', orderPayload);
         const response = await apiService.createOrder(orderPayload);
 
         // Check if order creation was successful
@@ -192,21 +132,10 @@ const OrderScreen = ({ navigation, route }) => {
             throw new Error('Order creation failed - no response data');
         }
 
-        // Log the actual response structure for debugging
-        console.log(
-            "Order creation response:",
-            JSON.stringify(response.data, null, 2)
-        );
-
         if (response.status === 201 || response.status === 200) {
             const orderData = response.data?.data;
-            const orderId = orderData?.order?.order_id || "N/A";
-            const paymentTransaction = orderData?.payment_transaction;
-            
-            // Log payment transaction if available
-            if (paymentTransaction) {
-                console.log('Payment transaction created:', paymentTransaction);
-            }
+            const orderId = orderData?.order?.order_id;
+            if (!orderId) throw new Error("The server did not return an order ID.");
 
             Alert.alert(
                 "Đã đặt hàng thành công!",
@@ -220,8 +149,8 @@ const OrderScreen = ({ navigation, route }) => {
             );
         } else {
             // Handle non-success status codes
-            const errorMessage = response.data?.message || 
-                               response.data?.error || 
+            const errorMessage = response.data?.message ||
+                               response.data?.error ||
                                `Order creation failed with status ${response.status}`;
             throw new Error(errorMessage);
         }
@@ -229,142 +158,50 @@ const OrderScreen = ({ navigation, route }) => {
 
     const handleZaloPayPayment = async (orderPayload) => {
         try {
-            // Log current authentication state before creating order
-            const currentAccessToken = await SecureStore.getItemAsync('access_token');
-            const currentRefreshToken = await SecureStore.getItemAsync('refresh_token');
-            const currentCustomerId = await SecureStore.getItemAsync('customer_id');
-            console.log('Auth state before order creation:', {
-                hasAccessToken: !!currentAccessToken,
-                hasRefreshToken: !!currentRefreshToken,
-                customerId: currentCustomerId,
-                tokenPrefix: currentAccessToken?.substring(0, 20) + '...'
-            });
-            
-            // Create order with ZaloPay payment method
-            console.log('Creating ZaloPay order with payload:', orderPayload);
             const orderResponse = await apiService.createOrder(orderPayload);
-            
-            // Log auth state after API call
-            const postCallAccessToken = await SecureStore.getItemAsync('access_token');
-            const postCallRefreshToken = await SecureStore.getItemAsync('refresh_token');
-            const postCallCustomerId = await SecureStore.getItemAsync('customer_id');
-            console.log('Auth state after order API call:', {
-                hasAccessToken: !!postCallAccessToken,
-                hasRefreshToken: !!postCallRefreshToken,
-                customerId: postCallCustomerId,
-                tokenPrefix: postCallAccessToken?.substring(0, 20) + '...',
-                responseStatus: orderResponse?.status
-            });
 
             // Check if order creation was successful
             if (!orderResponse || !orderResponse.data) {
                 throw new Error('Order creation failed - no response data');
             }
 
-            console.log('Order response:', JSON.stringify(orderResponse.data, null, 2));
-
             if (orderResponse.status === 201 || orderResponse.status === 200) {
                 const orderData = orderResponse.data?.data;
                 const order = orderData?.order;
                 const paymentTransaction = orderData?.payment_transaction;
-                
+
                 const orderId = order?.order_id;
                 if (!orderId) {
                     throw new Error('Order created but no order ID received');
                 }
-                
-                console.log('Order created successfully with ID:', orderId);
-                console.log('Payment transaction:', paymentTransaction);
-                
+
+
                 // Get ZaloPay URL from the order response (backend creates it automatically)
-                const zaloPayUrl = paymentTransaction?.order_url || 
+                const zaloPayUrl = paymentTransaction?.order_url ||
                                   paymentTransaction?.gateway_response?.order_url;
-                const appTransId = paymentTransaction?.app_trans_id || 
+                const appTransId = paymentTransaction?.app_trans_id ||
                                   paymentTransaction?.gateway_response?.app_trans_id;
-                
+
                 if (!zaloPayUrl) {
-                    console.error('No ZaloPay URL in response:', paymentTransaction);
                     throw new Error('ZaloPay payment URL not received from backend');
                 }
-                
-                console.log('ZaloPay URL received:', zaloPayUrl);
-                console.log('App Trans ID:', appTransId);
-                
-                const totalAmountWithShipping = totalAmount + shippingFee;
-                
-                // Store app_trans_id for status polling
-                if (appTransId) {
-                    await SecureStore.setItemAsync('current_zalopay_transaction', appTransId);
-                }
-                
-                // Check auth state before navigation
-                const preNavAccessToken = await SecureStore.getItemAsync('access_token');
-                const preNavCustomerId = await SecureStore.getItemAsync('customer_id');
-                console.log('Auth state before ZaloPay navigation:', {
-                    hasAccessToken: !!preNavAccessToken,
-                    customerId: preNavCustomerId
-                });
-                
-                // Open ZaloPay URL directly using system-level navigation
-                // This allows the OS to properly route to ZaloPay QC app
-                console.log('Opening ZaloPay URL in system browser...');
-                try {
-                    await Linking.openURL(zaloPayUrl);
-                    
-                    // Show success alert and navigate back to cart
-                    Alert.alert(
-                        "Đặt hàng thành công!",
-                        `Đơn hàng #${orderId} đã được tạo thành công.\n\nBạn sẽ được chuyển đến ZaloPay để thanh toán.`,
-                        [
-                            {
-                                text: "OK",
-                                onPress: () => {
-                                    // Navigate back to cart screen
-                                    navigation.navigate("CartScreen");
-                                }
-                            }
-                        ]
-                    );
-                    
-                    // Optional: Navigate to payment status screen if you want to track the payment
-                    // Uncomment if ZaloPayStatusScreen is properly configured
-                    // navigation.navigate("ZaloPayStatusScreen", {
-                    //     orderId: orderId,
-                    //     appTransId: appTransId,
-                    //     amount: totalAmountWithShipping,
-                    //     description: `Thanh toán đơn hàng #${orderId}`,
-                    // });
-                } catch (linkError) {
-                    console.error("Error opening ZaloPay URL:", linkError);
-                    Alert.alert(
-                        "Không thể mở ZaloPay",
-                        "Vui lòng cài đặt ứng dụng ZaloPay QC hoặc ZaloPay Sandbox để thanh toán",
-                        [
-                            { 
-                                text: "Sao chép link",
-                                onPress: async () => {
-                                    await Clipboard.setStringAsync(zaloPayUrl);
-                                    Alert.alert("Đã sao chép", "Link thanh toán đã được sao chép");
-                                }
-                            },
-                            { text: "OK" }
-                        ]
-                    );
-                }
+
+
+                if (!appTransId) throw new Error("The backend did not return a payment transaction ID.");
+
+                navigation.replace("ZaloPayStatusScreen", { orderId, appTransId, description: `Payment for order #${orderId}` });
+                await ZaloPayService.openPayment(zaloPayUrl);
             } else {
                 // Handle non-success status codes
-                const errorMessage = orderResponse.data?.message || 
-                                   orderResponse.data?.error || 
+                const errorMessage = orderResponse.data?.message ||
+                                   orderResponse.data?.error ||
                                    `Order creation failed with status ${orderResponse.status}`;
                 throw new Error(errorMessage);
             }
         } catch (error) {
-            console.error("ZaloPay payment error:", error);
-            console.error("Error details:", error.response?.data);
-            
             // Check for specific error cases
             let errorMessage = "Không thể tạo thanh toán ZaloPay";
-            
+
             if (error.message?.includes('not found') || error.message?.includes('404')) {
                 errorMessage = "Đơn hàng chưa sẵn sàng. Vui lòng thử lại sau vài giây.";
             } else if (error.message?.includes('already')) {
@@ -376,65 +213,17 @@ const OrderScreen = ({ navigation, route }) => {
             } else if (error.message) {
                 errorMessage = error.message;
             }
-            
+
             Alert.alert(
                 "Lỗi thanh toán",
                 errorMessage,
                 [
-                    {
-                        text: "Thử lại",
-                        onPress: async () => {
-                            // Retry with longer delay
-                            console.log('Retrying payment creation...');
-                            setLoading(true);
-                            await new Promise(resolve => setTimeout(resolve, 2000));
-                            createOrder();
-                        },
-                    },
                     {
                         text: "Quay lại giỏ hàng",
                         onPress: () => navigation.navigate("CartScreen"),
                     },
                 ]
             );
-        }
-    };
-
-    const checkPaymentStatus = async (orderId) => {
-        try {
-            setLoading(true);
-            const statusResult = await ZaloPayService.queryPaymentStatus(
-                orderId
-            );
-
-            if (statusResult.success) {
-                Alert.alert(
-                    "Thanh toán thành công!",
-                    "Đơn hàng của bạn đã được thanh toán thành công.",
-                    [
-                        {
-                            text: "Xem đơn hàng",
-                            onPress: () =>
-                                navigation.navigate("MyOrdersScreen"),
-                        },
-                        {
-                            text: "Tiếp tục mua sắm",
-                            onPress: () => navigation.navigate("HomeScreen"),
-                        },
-                    ]
-                );
-            } else {
-                Alert.alert(
-                    "Chưa thanh toán",
-                    "Đơn hàng chưa được thanh toán. Vui lòng hoàn tất thanh toán trong ZaloPay.",
-                    [{ text: "OK" }]
-                );
-            }
-        } catch (error) {
-            console.error("Error checking payment status:", error);
-            Alert.alert("Lỗi", "Không thể kiểm tra trạng thái thanh toán");
-        } finally {
-            setLoading(false);
         }
     };
 
@@ -552,132 +341,6 @@ const OrderScreen = ({ navigation, route }) => {
                             maxLength={10}
                         />
                     </View>
-                </View>
-
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>
-                        Phương thức vận chuyển
-                    </Text>
-
-                    <TouchableOpacity
-                        style={[
-                            styles.shippingOption,
-                            orderData.shipping_method === "standard" &&
-                                styles.selectedShipping,
-                        ]}
-                        onPress={() =>
-                            handleInputChange("shipping_method", "standard")
-                        }
-                    >
-                        <View style={styles.shippingInfo}>
-                            <MaterialIcons
-                                name="local-shipping"
-                                size={24}
-                                color={Colors.primary}
-                            />
-                            <View style={styles.shippingDetails}>
-                                <Text style={styles.shippingName}>
-                                    Giao hàng tiêu chuẩn
-                                </Text>
-                                <Text style={styles.shippingTime}>
-                                    3-5 ngày làm việc
-                                </Text>
-                            </View>
-                        </View>
-                        <View style={styles.shippingRight}>
-                            <Text style={styles.shippingPrice}>
-                                {new Intl.NumberFormat("vi-VN").format(25000)}{" "}
-                                VND
-                            </Text>
-                            {orderData.shipping_method === "standard" && (
-                                <Feather
-                                    name="check-circle"
-                                    size={20}
-                                    color={Colors.success}
-                                />
-                            )}
-                        </View>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[
-                            styles.shippingOption,
-                            orderData.shipping_method === "express" &&
-                                styles.selectedShipping,
-                        ]}
-                        onPress={() =>
-                            handleInputChange("shipping_method", "express")
-                        }
-                    >
-                        <View style={styles.shippingInfo}>
-                            <MaterialIcons
-                                name="flash-on"
-                                size={24}
-                                color={Colors.warning}
-                            />
-                            <View style={styles.shippingDetails}>
-                                <Text style={styles.shippingName}>
-                                    Giao hàng nhanh
-                                </Text>
-                                <Text style={styles.shippingTime}>
-                                    1-2 ngày làm việc
-                                </Text>
-                            </View>
-                        </View>
-                        <View style={styles.shippingRight}>
-                            <Text style={styles.shippingPrice}>
-                                {new Intl.NumberFormat("vi-VN").format(50000)}{" "}
-                                VND
-                            </Text>
-                            {orderData.shipping_method === "express" && (
-                                <Feather
-                                    name="check-circle"
-                                    size={20}
-                                    color={Colors.success}
-                                />
-                            )}
-                        </View>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[
-                            styles.shippingOption,
-                            orderData.shipping_method === "overnight" &&
-                                styles.selectedShipping,
-                        ]}
-                        onPress={() =>
-                            handleInputChange("shipping_method", "overnight")
-                        }
-                    >
-                        <View style={styles.shippingInfo}>
-                            <MaterialIcons
-                                name="flight-takeoff"
-                                size={24}
-                                color={Colors.error}
-                            />
-                            <View style={styles.shippingDetails}>
-                                <Text style={styles.shippingName}>
-                                    Giao hàng qua đêm
-                                </Text>
-                                <Text style={styles.shippingTime}>
-                                    Ngày làm việc tiếp theo
-                                </Text>
-                            </View>
-                        </View>
-                        <View style={styles.shippingRight}>
-                            <Text style={styles.shippingPrice}>
-                                {new Intl.NumberFormat("vi-VN").format(100000)}{" "}
-                                VND
-                            </Text>
-                            {orderData.shipping_method === "overnight" && (
-                                <Feather
-                                    name="check-circle"
-                                    size={20}
-                                    color={Colors.success}
-                                />
-                            )}
-                        </View>
-                    </TouchableOpacity>
                 </View>
 
                 <View style={styles.section}>
@@ -811,16 +474,11 @@ const OrderScreen = ({ navigation, route }) => {
                             {formatPrice(totalAmount)}
                         </Text>
                     </View>
-                    <View style={styles.summaryRow}>
-                        <Text style={styles.summaryLabel}>Phí vận chuyển</Text>
-                        <Text style={styles.summaryValue}>
-                            {formatPrice(shippingFee)}
-                        </Text>
-                    </View>
+                    <Text style={styles.summaryLabel}>Shipping cost is confirmed by the store.</Text>
                     <View style={[styles.summaryRow, styles.totalRow]}>
                         <Text style={styles.totalLabel}>Tổng cộng</Text>
                         <Text style={styles.totalValue}>
-                            {formatPrice(totalAmount + shippingFee)}
+                            {formatPrice(totalAmount)}
                         </Text>
                     </View>
                 </View>
@@ -830,10 +488,10 @@ const OrderScreen = ({ navigation, route }) => {
                 <TouchableOpacity
                     style={styles.placeOrderButton}
                     onPress={createOrder}
-                    disabled={loading}
+                    disabled={loading || orderStarted}
                 >
                     <Text style={styles.placeOrderText}>
-                        Đặt hàng - {formatPrice(totalAmount + shippingFee)}
+                        {orderStarted ? "Đang xử lý đơn hàng…" : `Đặt hàng - ${formatPrice(totalAmount)}`}
                     </Text>
                 </TouchableOpacity>
             </View>

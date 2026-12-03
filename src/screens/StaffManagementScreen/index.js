@@ -41,7 +41,6 @@ export default function StaffManagementScreen({ navigation }) {
       setStaff(Array.isArray(staffList) ? staffList : []);
     } catch (error) {
       console.error("Error fetching staff data:", error);
-      console.log("Response error:", error.response?.data);
       Alert.alert("Lỗi", "Không thể tải dữ liệu nhân viên. Vui lòng thử lại.");
     } finally {
       setLoading(false);
@@ -96,12 +95,6 @@ export default function StaffManagementScreen({ navigation }) {
   const renderStaffCard = ({ item }) => (
     <StaffCard
       staff={item}
-      onPress={() =>
-        navigation.navigate("StaffProfileScreen", { staffId: item.id })
-      }
-      onEdit={() =>
-        navigation.navigate("EditStaffScreen", { staffId: item.id })
-      }
       onDelete={() => handleDeleteStaff(item.id)}
     />
   );

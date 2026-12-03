@@ -21,6 +21,7 @@ import Checkbox from "expo-checkbox";
 import Colors from "../../styles/Color";
 import ShowAlertWithTitleContentAndOneActions from "../../components/Alert/ShowAlertWithTitleContentAndOneActions ";
 import apiService from "../../api/ApiService";
+import { storeLoginData } from "../../utils/AuthUtils";
 
 export default function AdminLoginScreen({ navigation }) {
     const [identifier, setIdentifier] = useState("");
@@ -83,23 +84,7 @@ export default function AdminLoginScreen({ navigation }) {
                 if (response.status === 200) {
                     const { access_token, refresh_token, id, expires_in } =
                         response.data.data;
-                    const expiryTime = Date.now() + expires_in * 1000;
-
-                    // Store admin tokens and data
-                    await SecureStore.setItemAsync(
-                        "admin_access_token",
-                        access_token
-                    );
-                    await SecureStore.setItemAsync(
-                        "admin_refresh_token",
-                        refresh_token
-                    );
-                    await SecureStore.setItemAsync("admin_id", id);
-                    await SecureStore.setItemAsync(
-                        "admin_token_expiry",
-                        expiryTime.toString()
-                    );
-                    await SecureStore.setItemAsync("user_type", "admin");
+                    await storeLoginData("admin", { access_token, refresh_token, id, expires_in });
 
                     ShowAlertWithTitleContentAndOneActions(
                         "Đăng nhập thành công",
@@ -200,18 +185,7 @@ export default function AdminLoginScreen({ navigation }) {
                                     Nhớ mật khẩu
                                 </Text>
                             </View>
-                            <TouchableOpacity
-                                onPress={() =>
-                                    navigation.navigate(
-                                        "ForgotPasswordScreen",
-                                        { userType: "admin" }
-                                    )
-                                }
-                            >
-                                <Text style={styles.forgotText}>
-                                    Quên mật khẩu?
-                                </Text>
-                            </TouchableOpacity>
+
                         </View>
 
                         <CustomHandleButton

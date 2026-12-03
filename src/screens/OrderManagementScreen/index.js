@@ -43,21 +43,21 @@ export default function OrderManagementScreen({ navigation }) {
     try {
       setLoading(currentPage === 1);
       const filterParams = {};
-      
+
       if (filters.status !== "all") {
         filterParams.status = filters.status;
       }
-      
+
       if (filters.dateRange !== "all") {
         filterParams.date_range = filters.dateRange;
       }
-      
+
       if (filters.sortBy !== "newest") {
         filterParams.sort_by = filters.sortBy;
       }
 
       const response = await apiService.getAllOrders(currentPage, 20, filterParams);
-      
+
       // Handle different response formats from backend
       let newOrders = [];
       if (Array.isArray(response.data)) {
@@ -70,23 +70,22 @@ export default function OrderManagementScreen({ navigation }) {
         // If response.data has a data property (paginated response)
         newOrders = response.data.data;
       }
-      
+
       // Enhance orders with product counts
       const ordersWithProductCounts = await apiService.getProductCountsForOrders(newOrders);
-      
+
       if (currentPage === 1) {
         setOrders(ordersWithProductCounts);
       } else {
         setOrders(prev => [...prev, ...ordersWithProductCounts]);
       }
-      
+
       // Calculate total pages based on response or order count
       const totalOrders = response.data.total || newOrders.length;
       const calculatedPages = Math.ceil(totalOrders / 20);
       setTotalPages(response.data.totalPages || response.data.last_page || calculatedPages || 1);
     } catch (error) {
       console.error("Error fetching orders data:", error);
-      console.error("Error response:", error.response?.data);
       Alert.alert("Lỗi", "Không thể tải dữ liệu đơn hàng. Vui lòng thử lại.");
     } finally {
       setLoading(false);
@@ -133,14 +132,13 @@ export default function OrderManagementScreen({ navigation }) {
               await apiService.updateOrderStatus(orderId, newStatus);
               setOrders(orders.map(order => {
                 const currentOrderId = order.order_id || order.id;
-                return currentOrderId === orderId 
+                return currentOrderId === orderId
                   ? { ...order, order_status: newStatus }
                   : order;
               }));
               Alert.alert("Thành công", "Cập nhật trạng thái đơn hàng thành công");
             } catch (error) {
               console.error("Error updating order status:", error);
-              console.error("Error response:", error.response?.data);
               Alert.alert("Lỗi", "Không thể cập nhật trạng thái đơn hàng");
             }
           },
@@ -220,7 +218,7 @@ export default function OrderManagementScreen({ navigation }) {
 
   const renderFooter = () => {
     if (!loading || currentPage === 1) return null;
-    
+
     return (
       <View style={styles.loadingFooter}>
         <Text style={styles.loadingText}>Loading more orders...</Text>

@@ -66,7 +66,6 @@ const OrderDetailsScreen = ({ navigation, route }) => {
       }
     } catch (error) {
       console.error("Error fetching order details:", error);
-      console.error("Error response:", error.response?.data);
       setError("Failed to load order details");
     } finally {
       setLoading(false);

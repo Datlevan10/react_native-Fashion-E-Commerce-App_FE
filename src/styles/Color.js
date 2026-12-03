@@ -2,7 +2,6 @@ const Colors = {
   // Color background
   whiteBgColor: "#FFFFFF",
   grayBgColor: "#f4f4f4",
-  yellowColor: "#FFB400",
   defaultStarColor: "#cccccc",
   // Custom color
   blackColor: "#333",
